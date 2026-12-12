@@ -1,4 +1,5 @@
 import { Column, CreateDateColumn, Entity, Index, PrimaryColumn, PrimaryGeneratedColumn, Unique, UpdateDateColumn } from "typeorm";
+import { KeepAliveEntity } from "./health/keep-alive.entity";
 
 @Entity("users")
 export class UserEntity {
@@ -62,4 +63,4 @@ export class SignSettingsEntity {
   @UpdateDateColumn() updatedAt: Date;
 }
 
-export const ENTITIES = [UserEntity, SignProgressEntity, DayActivityEntity, SubscriptionEntity, WaitlistEntity, SignSettingsEntity];
+export const ENTITIES = [UserEntity, SignProgressEntity, DayActivityEntity, SubscriptionEntity, WaitlistEntity, SignSettingsEntity, KeepAliveEntity];

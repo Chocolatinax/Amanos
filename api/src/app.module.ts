@@ -8,6 +8,7 @@ import { AdminController, ContentController, ContentService } from './admin/admi
 import { AuthController, ProgressController, SubscriptionController, SystemController, WaitlistController } from "./app.controllers";
 import { ENTITIES } from "./entities";
 import { ProgressService } from "./progress/progress.service";
+import { HealthService } from "./health/health.service";
 
 export function dbOptions() {
   const url = process.env.DATABASE_URL;
@@ -23,6 +24,6 @@ export function dbOptions() {
     ThrottlerModule.forRoot([{ ttl: 60_000, limit: 120 }]),
   ],
   controllers: [SystemController, AuthController, ProgressController, SubscriptionController, WaitlistController, AdminController, ContentController],
-  providers: [AuthService, AuthGuard, AdminGuard, ContentService, ProgressService, { provide: APP_GUARD, useClass: ThrottlerGuard }],
+  providers: [HealthService, AuthService, AuthGuard, AdminGuard, ContentService, ProgressService, { provide: APP_GUARD, useClass: ThrottlerGuard }],
 })
 export class AppModule {}

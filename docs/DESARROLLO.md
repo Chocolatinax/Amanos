@@ -22,7 +22,7 @@ npm run build && npm start        # http://localhost:4000  (Swagger en /docs)
 npm test                          # paridad con el front + pruebas e2e
 ```
 
-Endpoints: `GET /health`, `GET /catalog`, `GET /plans`, `POST /auth/demo`, `POST /auth/google`, `GET /me`, `GET /progress`, `POST /progress/seen`, `POST /progress/attempts`, `DELETE /progress`, `PUT|DELETE /subscription`, `POST /waitlist`.
+Endpoints: `GET /health` (escribe un latido en la tabla `keep_alive` y responde 503 si la DB no responde; lo llama el workflow `keep-alive.yml`), `GET /catalog`, `GET /plans`, `POST /auth/demo`, `POST /auth/google`, `GET /me`, `GET /progress`, `POST /progress/seen`, `POST /progress/attempts`, `DELETE /progress`, `PUT|DELETE /subscription`, `POST /waitlist`.
 
 Notas de diseño y límites honestos:
 - Las reglas de XP, racha y meta diaria viven en `lib/gamification.ts` y se copian tal cual a `api/src/progress/gamification.ts`; una prueba falla si dejan de ser idénticas.
