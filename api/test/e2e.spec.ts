@@ -15,7 +15,7 @@ describe("API e2e", () => {
   const auth = () => ({ Authorization: `Bearer ${token}` });
 
   it("health y catálogo son públicos", async () => {
-    expect((await request(http).get("/health")).body).toEqual({ status: "ok" });
+    expect((await request(http).get("/health").expect(200)).body).toMatchObject({ status: "ok", db: "ok" });
     const c = (await request(http).get("/catalog")).body;
     expect(c.signIds).toHaveLength(11);
     expect((await request(http).get("/plans")).body).toHaveLength(2);

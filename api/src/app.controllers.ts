@@ -1,9 +1,9 @@
-import { Body, Controller, Delete, Get, HttpCode, Post, Put, UseGuards } from "@nestjs/common";
+import { Body, Controller, Delete, Get, HttpCode, Post, Put, ServiceUnavailableException, UseGuards } from "@nestjs/common";
 import { ApiBearerAuth, ApiTags } from "@nestjs/swagger";
 import { InjectRepository } from "@nestjs/typeorm";
 import { Throttle } from "@nestjs/throttler";
 import { IsEmail, IsIn, IsNumber, IsOptional, IsString, Max, MaxLength, Min } from "class-validator";
-import { DataSource, Repository } from "typeorm";
+import { Repository } from "typeorm";
 import { AuthGuard, AuthService, CurrentUserId, CurrentSession, Session } from "./auth/auth";
 import { ProgressService } from "./progress/progress.service";
 import { PLANS, SIGN_IDS, UNITS } from "./catalog";
@@ -11,6 +11,7 @@ import { SubscriptionEntity, WaitlistEntity } from "./entities";
 import { BadRequestException } from "@nestjs/common";
 import { MASTER_THRESHOLD } from "./progress/gamification";
 import { ContentService } from './admin/admin';
+import { DatabaseUnavailableError, HealthService } from "./health/health.service";
 
 class DemoDto { @IsEmail() @MaxLength(200) email: string; @IsOptional() @IsString() @MaxLength(80) name?: string }
 class GoogleDto { @IsString() @MaxLength(4096) credential: string }
@@ -21,11 +22,17 @@ class WaitlistDto { @IsEmail() @MaxLength(200) email: string; @IsOptional() @IsS
 
 @ApiTags("sistema") @Controller()
 export class SystemController {
-  constructor(private readonly db: DataSource) {}
-  /** También toca la DB: el ping del keep-alive mantiene despiertos Render y Supabase. */
+  constructor(private readonly healthService: HealthService) {}
+  /**
+   * Lo llama el workflow keep-alive: despierta Render y escribe un latido en la DB para que Supabase no la pause.
+   * Si la DB no responde devuelve 503 (antes devolvía 200 con db:"down" y el workflow quedaba en verde sin avisar).
+   */
   @Get("health") async health() {
-    try { await this.db.query("SELECT 1"); return { status: "ok", db: "ok" }; }
-    catch { return { status: "ok", db: "down" }; }
+    try { return await this.healthService.check(); }
+    catch (err) {
+      if (err instanceof DatabaseUnavailableError) throw new ServiceUnavailableException({ status: "error", db: "down" });
+      throw err;
+    }
   }
   @Get("catalog") catalog() { return { units: UNITS, signIds: SIGN_IDS, masterThreshold: threshold() }; }
   @Get("plans") plans() { return PLANS; }

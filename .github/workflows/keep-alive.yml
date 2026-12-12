@@ -1,13 +1,39 @@
 name: Keep-alive API
-# Render free apaga la API tras 15 min sin tráfico y Supabase free pausa la DB tras días sin uso.
-# Este ping cada 10 min evita el arranque en frío que deja la app en "Cargando…".
+# Qué hace:
+# 1. Pinga /health: despierta Render (free se duerme tras ~15 min sin tráfico) y la API escribe
+#    un latido en la tabla keep_alive. Esa escritura es actividad real para que Supabase Free
+#    no pause la base (con solo SELECT 1 la pausó igual en diciembre 2026).
+# 2. Si la base está caída, /health responde 503 y el job falla: GitHub te avisa por correo.
+# 3. Reactiva este mismo workflow: GitHub desactiva los cron de repos sin commits en 60 días.
+#
+# Ojo: GitHub no garantiza la frecuencia del cron. En la práctica este job corre pocas veces al
+# día, suficiente para Supabase (pide algo de actividad cada día), no para tener Render siempre despierto.
 on:
   schedule:
     - cron: "*/10 * * * *"
   workflow_dispatch:
+
+# Si un ping lento se cruza con el siguiente, no se apilan.
+concurrency:
+  group: keep-alive
+  cancel-in-progress: false
+
+permissions:
+  actions: write   # solo para reactivar este workflow (paso 2)
+  contents: read
+
 jobs:
   ping:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
-      - name: Ping /health
-        run: curl -fsS --retry 5 --retry-delay 15 --retry-all-errors --max-time 120 https://amanos-nm4w.onrender.com/health
+      - name: Ping /health (despierta Render y escribe el latido en la DB)
+        # Render tarda ~1 min en arrancar en frío: reintentos con espera.
+        # -f hace fallar el paso con el 503 que devuelve la API si la DB no responde.
+        run: curl -fsS --retry 6 --retry-delay 20 --retry-all-errors --max-time 90 https://amanos-nm4w.onrender.com/health
+
+      - name: Evitar que GitHub desactive el cron por inactividad
+        if: always()   # corre aunque el ping falle, para no perder el keep-alive
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X PUT "repos/${{ github.repository }}/actions/workflows/keep-alive.yml/enable"
